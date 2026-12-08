@@ -26,7 +26,7 @@ On the guest's phone, before uploading (no AI needed):
 On the server:
 - event code from the QR, guest known and not paused, uploads open, per-guest limit (default 30, changeable; +10 for one guest from the admin page)
 - duplicate check across all guests (a resized or re-sent copy of a photo already on the wall is refused)
-- AI check with Workers AI (Llama 4 Scout vision): rejects nudity, violence, rude gestures or text, screenshots, memes, documents, photos of screens and blank frames. Rejected photos don't count towards the guest's limit and stay visible to hosts, who can still show them.
+- AI check with Workers AI (Llama 4 Scout vision): blocks only clearly unsuitable images (nudity, violence, rude gestures or text, screenshots, memes, documents). It does not judge whether a photo looks like the wedding. Rejected photos don't count towards the guest's limit and stay visible to hosts, who can still show them.
 - If the AI check is unavailable, photos are shown anyway (hosts can hide them). Hosts can switch to "approve every photo" or "no check" in Settings.
 
 No phone number or email is asked. A guest is remembered on their phone; the limit is per phone.

@@ -90,12 +90,12 @@ function b64(bytes) {
   return btoa(s);
 }
 
-const AI_PROMPT = `You review photos that guests upload at an Indian wedding (Akshat & Prachi) before they are shown on big screens at the venue.
+const AI_PROMPT = `Guests upload photos to be shown on big screens at a family wedding. Your only job is to block clearly unsuitable images.
+Do NOT judge whether the photo is from the wedding: ordinary photos of people, selfies, groups, rooms, restaurants, outdoors, food, decor, pets or anything else a guest might snap are all fine, even if nothing wedding-related is visible.
 Reply with JSON only, like {"ok": true, "reason": ""}.
-"ok": true for any real photo taken at the celebration: the couple, family, guests, selfies, groups, dancing, rituals, haldi, mehendi, sangeet, decor, stage, venue, food, flowers, kids, candid moments. Slightly imperfect photos are fine.
-"ok": false only for: nudity or sexual content, violence or gore, rude gestures, offensive text, screenshots, memes, forwarded graphics or greeting cards, documents, receipts, photos of a screen, a pure black or blank frame, or a photo that is unrecognisably blurry.
+"ok": false only if the image clearly shows: nudity or sexual content, graphic violence or gore, a rude or obscene gesture, hateful or offensive text or symbols, or if it is clearly not a camera photo (a screenshot of an app or chat, a meme, a greeting card or forwarded graphic, a document, receipt or ID card).
 When "ok" is false, "reason" is a short, kind phrase for the guest, e.g. "looks like a screenshot".
-If unsure, answer true.`;
+In every other case, including when unsure, answer {"ok": true, "reason": ""}.`;
 
 async function aiCheck(env, thumb) {
   const out = await env.AI.run('@cf/meta/llama-4-scout-17b-16e-instruct', {
