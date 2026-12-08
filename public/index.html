@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6e1a26">
+<title>Akshat weds Prachi · Share your photos</title>
+<link rel="icon" href="/emblem.svg">
+<style>
+  :root { --maroon:#6e1a26; --maroon2:#8d2a36; --gold:#c39a45; --gold2:#e5c77f; --cream:#fbf5ea; --blush:#f4dcd3; --ink:#3a2a22; --muted:#8a7565; --ok:#2f7a4a; --bad:#a3342c; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--cream); color:var(--ink); font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust:100%; }
+  body { min-height:100vh; background:
+    radial-gradient(circle at 0 0, rgba(229,199,127,.35), transparent 40%),
+    radial-gradient(circle at 100% 100%, rgba(244,220,211,.7), transparent 45%), var(--cream); }
+  .serif { font-family: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif; }
+  header { text-align:center; padding:28px 20px 8px; }
+  header img { width:88px; height:88px; }
+  h1 { margin:6px 0 0; font-size:34px; font-weight:600; color:var(--maroon); letter-spacing:.5px; }
+  h1 i { color:var(--gold); font-style:italic; font-weight:500; padding:0 4px; }
+  .sub { margin:2px 0 0; color:var(--muted); font-size:15px; letter-spacing:2px; text-transform:uppercase; }
+  .divider { width:160px; height:14px; margin:12px auto 0; background:
+    linear-gradient(var(--gold),var(--gold)) center/100% 1px no-repeat; position:relative; }
+  .divider::after { content:"❀"; position:absolute; left:50%; top:50%; transform:translate(-50%,-55%); background:var(--cream); color:var(--gold); padding:0 8px; font-size:14px; }
+  main { max-width:560px; margin:0 auto; padding:12px 18px 60px; }
+  .card { background:#fffdf8; border:1px solid rgba(195,154,69,.35); border-radius:18px; padding:20px; box-shadow:0 8px 30px rgba(110,26,38,.07); margin-top:16px; }
+  label { display:block; font-weight:600; margin-bottom:8px; color:var(--maroon); }
+  input[type=text] { width:100%; font:inherit; font-size:18px; padding:14px 16px; border-radius:12px; border:1.5px solid rgba(195,154,69,.6); background:#fff; color:var(--ink); outline:none; }
+  input[type=text]:focus { border-color:var(--maroon); }
+  .btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; font:inherit; font-size:18px; font-weight:600; padding:16px; margin-top:14px; border:0; border-radius:14px; color:#fff; cursor:pointer;
+    background:linear-gradient(180deg, var(--maroon2), var(--maroon)); box-shadow:0 6px 18px rgba(110,26,38,.25); }
+  .btn:disabled { opacity:.5; }
+  .btn.gold { background:linear-gradient(180deg, #d7b25e, #b48733); color:#3b2508; }
+  .note { color:var(--muted); font-size:14px; margin:10px 0 0; }
+  .count { text-align:center; margin:4px 0 0; font-size:15px; color:var(--muted); }
+  .count b { color:var(--maroon); font-size:20px; }
+  .tips { font-size:14px; color:var(--muted); margin:14px 0 0; padding-left:18px; }
+  .tips li { margin:3px 0; }
+  .msg { margin-top:12px; padding:12px 14px; border-radius:12px; background:var(--blush); color:var(--maroon); font-size:15px; display:none; }
+  .msg.show { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px; }
+  .tile { position:relative; aspect-ratio:1; border-radius:12px; overflow:hidden; background:#efe6d6; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .st { position:absolute; left:0; right:0; bottom:0; padding:16px 6px 5px; font-size:11.5px; line-height:1.25; color:#fff; font-weight:600;
+    background:linear-gradient(transparent, rgba(0,0,0,.72)); }
+  .tile.bad img { filter:grayscale(1) brightness(.6); }
+  .tile.bad .st { background:linear-gradient(transparent, rgba(120,20,20,.9)); }
+  .tile .bar { position:absolute; left:6px; right:6px; bottom:6px; height:4px; border-radius:2px; background:rgba(255,255,255,.35); overflow:hidden; }
+  .tile .bar i { display:block; height:100%; width:0; background:var(--gold2); transition:width .2s; }
+  .tile .x { position:absolute; top:4px; right:4px; width:26px; height:26px; border-radius:13px; border:0; background:rgba(0,0,0,.45); color:#fff; font-size:15px; line-height:26px; padding:0; cursor:pointer; }
+  .link { background:none; border:0; color:var(--maroon); text-decoration:underline; font:inherit; font-size:14px; cursor:pointer; padding:0; }
+  .center { text-align:center; }
+  .hidden { display:none !important; }
+  footer { text-align:center; color:var(--muted); font-size:13px; margin-top:26px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/emblem.svg" alt="">
+  <h1 class="serif">Akshat <i>weds</i> Prachi</h1>
+  <p class="sub">Share your moments</p>
+  <div class="divider"></div>
+</header>
+
+<main>
+  <section id="noCode" class="card center hidden">
+    <p class="serif" style="font-size:22px;color:var(--maroon);margin:0">Welcome!</p>
+    <p>To share photos, please scan the QR code placed at the venue with your phone camera.</p>
+  </section>
+
+  <section id="nameStep" class="card hidden">
+    <label for="name">What's your name?</label>
+    <input id="name" type="text" maxlength="40" autocomplete="name" placeholder="e.g. Riya Sharma" enterkeyhint="go">
+    <button id="start" class="btn">Start sharing</button>
+    <p class="note">Your photos will appear on the screens at the venue with your name. No sign-up needed.</p>
+    <div id="nameMsg" class="msg"></div>
+  </section>
+
+  <section id="upStep" class="hidden">
+    <div class="card">
+      <p class="center serif" style="margin:0;font-size:22px;color:var(--maroon)">Namaste, <span id="hello"></span></p>
+      <p class="count" id="count"></p>
+      <input id="files" type="file" accept="image/*" multiple class="hidden">
+      <button id="pick" class="btn gold">📷&nbsp; Add photos</button>
+      <div id="upMsg" class="msg"></div>
+      <ul class="tips">
+        <li>Bright, in-focus moments look best on the big screens.</li>
+        <li>Dark, blank, blurry photos, screenshots and repeats are skipped.</li>
+        <li>Tap ✕ on a photo to take it off the screens.</li>
+      </ul>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="center" style="margin-top:22px"><button id="rename" class="link">Not <span id="notName"></span>? Change name</button></p>
+  </section>
+  <footer>With love, the Pethiya &amp; Sahu families</footer>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var code = params.get('c') || localStorage.getItem('wp_code') || '';
+  if (params.get('c')) { localStorage.setItem('wp_code', code); history.replaceState(null, '', location.pathname); }
+  var guest = localStorage.getItem('wp_guest') || '';
+  var me = { name: localStorage.getItem('wp_name') || '', used: 0, limit: 30, photos: [], open: true };
+  var local = {};   // id or temp id -> { url, state, pct, reason }
+  var queue = [], active = 0, pollTimer = null;
+  var seenHashes = JSON.parse(localStorage.getItem('wp_hashes') || '[]');
+
+  function show(id) { ['noCode', 'nameStep', 'upStep'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  function say(el, t) { $(el).textContent = t || ''; $(el).classList.toggle('show', !!t); }
+  function api(path, opts) {
+    return fetch(path, opts).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j; }); });
+  }
+
+  // ---------- start ----------
+  function boot() {
+    if (!code) return show('noCode');
+    api('/api/info?code=' + encodeURIComponent(code)).then(function (i) {
+      if (!i.codeOk) { localStorage.removeItem('wp_code'); return show('noCode'); }
+      me.limit = i.limit; me.open = i.open;
+      if (guest && me.name) { enter(); } else { $('name').value = me.name; show('nameStep'); }
+    }).catch(function () { show('nameStep'); });
+  }
+
+  $('start').onclick = function () {
+    var name = $('name').value.trim();
+    if (name.length < 2) return say('nameMsg', 'Please enter your name');
+    $('start').disabled = true;
+    api('/api/guest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, name: name, guest: guest }) })
+      .then(function (r) {
+        guest = r.guest; me.name = r.name;
+        localStorage.setItem('wp_guest', guest); localStorage.setItem('wp_name', me.name);
+        enter();
+      }).catch(function (e) { say('nameMsg', e.message); })
+      .then(function () { $('start').disabled = false; });
+  };
+  $('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('start').click(); });
+  $('rename').onclick = function () { $('name').value = me.name; show('nameStep'); $('name').focus(); };
+
+  function enter() {
+    $('hello').textContent = me.name; $('notName').textContent = me.name;
+    show('upStep'); refresh();
+  }
+
+  function refresh() {
+    return api('/api/mine?guest=' + encodeURIComponent(guest)).then(function (r) {
+      me.used = r.used; me.limit = r.limit; me.photos = r.photos; me.open = r.open; render();
+      clearTimeout(pollTimer);
+      if (r.photos.some(function (p) { return p.status === 'checking'; })) pollTimer = setTimeout(refresh, 3000);
+    }).catch(function (e) {
+      if (/unknown guest/.test(e.message)) { guest = ''; localStorage.removeItem('wp_guest'); show('nameStep'); }
+    });
+  }
+
+  function left() { return Math.max(0, me.limit - me.used - queue.length - active); }
+
+  // ---------- render ----------
+  var LABEL = { checking: 'Checking…', ok: 'On the screens ✓', review: 'Waiting for the hosts', rejected: 'Not added', hidden: 'Hidden by the hosts' };
+  function render() {
+    var n = left();
+    $('count').innerHTML = !me.open ? 'Uploads are closed right now.'
+      : n > 0 ? 'You can share <b>' + n + '</b> more photo' + (n === 1 ? '' : 's') : 'You have shared the most photos allowed. Thank you!';
+    $('pick').disabled = !me.open || n <= 0;
+    var g = $('grid'); g.innerHTML = '';
+    var pending = Object.keys(local).filter(function (k) { return local[k].tmp; });
+    pending.forEach(function (k) { g.appendChild(tile(local[k].url, local[k], null)); });
+    me.photos.forEach(function (p) {
+      var l = local[p.id] || {};
+      var st = { state: p.status, reason: p.reason };
+      g.appendChild(tile(l.url || '/api/photo/' + p.id + '?t=1', st, p.id));
+    });
+  }
+  function tile(src, st, id) {
+    var d = document.createElement('div');
+    var bad = st.state === 'rejected' || st.state === 'skip' || st.state === 'error' || st.state === 'hidden';
+    d.className = 'tile' + (bad ? ' bad' : '');
+    var img = document.createElement('img'); img.src = src; img.loading = 'lazy'; d.appendChild(img);
+    if (st.state === 'upload') {
+      var bar = document.createElement('div'); bar.className = 'bar'; bar.innerHTML = '<i style="width:' + (st.pct || 0) + '%"></i>'; d.appendChild(bar);
+    } else {
+      var s = document.createElement('div'); s.className = 'st';
+      s.textContent = st.state === 'prep' ? 'Getting ready…' : st.state === 'queued' ? 'Waiting…'
+        : st.state === 'skip' || st.state === 'error' ? 'Skipped: ' + st.reason
+        : st.state === 'rejected' ? 'Not added: ' + (st.reason || 'not an event photo')
+        : (LABEL[st.state] || st.state);
+      d.appendChild(s);
+    }
+    if (id && st.state !== 'rejected') {
+      var x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Remove';
+      x.onclick = function () {
+        if (!confirm('Take this photo off the screens?')) return;
+        api('/api/mine/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ guest: guest, id: id }) }).then(refresh);
+      };
+      d.appendChild(x);
+    } else if (!id && (st.state === 'skip' || st.state === 'error')) {
+      var x2 = document.createElement('button'); x2.className = 'x'; x2.textContent = '✕';
+      x2.onclick = function () { Object.keys(local).forEach(function (k) { if (local[k] === st) delete local[k]; }); render(); };
+      d.appendChild(x2);
+    }
+    return d;
+  }
+
+  // ---------- picking ----------
+  $('pick').onclick = function () { $('files').click(); };
+  $('files').onchange = function () {
+    var files = Array.prototype.slice.call(this.files || []); this.value = '';
+    say('upMsg', '');
+    var room = left();
+    if (files.length > room) { say('upMsg', 'You can share ' + room + ' more, so the first ' + room + ' were added.'); files = files.slice(0, room); }
+    files.forEach(function (f) {
+      var key = 't' + Math.random().toString(36).slice(2);
+      local[key] = { tmp: true, url: '', state: 'prep', file: f, key: key };
+      queue.push(local[key]);
+    });
+    render(); pump();
+  };
+
+  function pump() {
+    while (active < 2 && queue.length) {
+      var item = queue.shift(); active++;
+      process(item).then(done, function (e) { item.state = 'error'; item.reason = e.message || 'could not upload'; done(); });
+    }
+    function done() { active--; render(); pump(); if (!active && !queue.length) refresh(); }
+  }
+
+  function process(item) {
+    return prepare(item.file).then(function (p) {
+      item.url = p.thumbUrl;
+      if (p.problem) { item.state = 'skip'; item.reason = p.problem; render(); return; }
+      item.state = 'upload'; item.pct = 0; render();
+      return upload(item, p).then(function (r) {
+        delete local[item.key];
+        local[r.id] = { url: p.thumbUrl };
+        seenHashes.push(p.hash); localStorage.setItem('wp_hashes', JSON.stringify(seenHashes.slice(-300)));
+        me.used = r.used;
+      });
+    });
+  }
+
+  function upload(item, p) {
+    return new Promise(function (resolve, reject) {
+      var fd = new FormData();
+      fd.append('code', code); fd.append('guest', guest);
+      fd.append('meta', JSON.stringify({ w: p.w, h: p.h, hash: p.hash, taken: item.file.lastModified || null }));
+      fd.append('full', p.full, 'photo.jpg'); fd.append('thumb', p.thumb, 'thumb.jpg');
+      var x = new XMLHttpRequest();
+      x.open('POST', '/api/upload');
+      x.upload.onprogress = function (e) {
+        if (e.lengthComputable) { item.pct = Math.round(e.loaded / e.total * 100); render(); }
+      };
+      x.onload = function () {
+        var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status === 200) return resolve(j);
+        if (x.status === 409) { item.state = 'skip'; item.reason = 'already shared'; return resolve(null); }
+        reject(new Error(j.error || 'could not upload'));
+      };
+      x.onerror = function () { reject(new Error('no connection, try again')); };
+      x.send(fd);
+    }).then(function (r) { if (!r) throw { message: 'already shared' }; return r; });
+  }
+
+  // ---------- quality checks, all on the phone ----------
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("couldn't open this photo")); };
+      img.src = url;
+    });
+  }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function gray(img, w, h) {
+    var c = canvas(w, h), x = c.getContext('2d', { willReadFrequently: true });
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(img, 0, 0, w, h);
+    var d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+    for (var i = 0, j = 0; i < d.length; i += 4, j++) g[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    return g;
+  }
+  function stats(img) {
+    var g = gray(img, 64, 64), sum = 0, sq = 0;
+    for (var i = 0; i < g.length; i++) { sum += g[i]; sq += g[i] * g[i]; }
+    var mean = sum / g.length;
+    return { mean: mean, std: Math.sqrt(Math.max(0, sq / g.length - mean * mean)) };
+  }
+  // Sharpness: variance of the Laplacian on a 512 px copy. Low = blurry or featureless.
+  function sharpness(img) {
+    var s = 512 / Math.max(img.naturalWidth, img.naturalHeight);
+    var w = Math.max(8, Math.round(img.naturalWidth * s)), h = Math.max(8, Math.round(img.naturalHeight * s));
+    var g = gray(img, w, h), sum = 0, sq = 0, n = 0;
+    for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
+      var i = y * w + x, l = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
+      sum += l; sq += l * l; n++;
+    }
+    var m = sum / n; return sq / n - m * m;
+  }
+  // Perceptual hash (dHash, 64 bits) so the same photo is not shared twice.
+  function dhash(img) {
+    // Shrink smoothly to 288x256, then average 32x32 blocks down to 9x8, so resized copies match.
+    var big = gray(img, 288, 256), g = new Float32Array(72), bits = '', hex = '';
+    for (var by = 0; by < 8; by++) for (var bx = 0; bx < 9; bx++) {
+      var s = 0;
+      for (var yy = 0; yy < 32; yy++) for (var xx = 0; xx < 32; xx++) s += big[(by * 32 + yy) * 288 + bx * 32 + xx];
+      g[by * 9 + bx] = s;
+    }
+    for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) bits += g[y * 9 + x] > g[y * 9 + x + 1] ? '1' : '0';
+    for (var i = 0; i < 64; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+    return hex;
+  }
+  function dist(a, b) { var d = 0; for (var i = 0; i < 16; i++) { var x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { d += x & 1; x >>= 1; } } return d; }
+  function encode(img, maxSide, quality) {
+    var s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
+    var c = canvas(w, h), x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h);
+    return new Promise(function (r) { c.toBlob(function (b) { r({ blob: b, w: w, h: h }); }, 'image/jpeg', quality); });
+  }
+
+  function prepare(file) {
+    if (/png|gif|webp/i.test(file.type)) {
+      return Promise.resolve({ problem: 'looks like a screenshot or graphic', thumbUrl: URL.createObjectURL(file) });
+    }
+    if (file.type && !/^image\//.test(file.type)) return Promise.reject(new Error('not a photo'));
+    return loadImage(file).then(function (img) {
+      var W = img.naturalWidth, H = img.naturalHeight;
+      return encode(img, 480, 0.78).then(function (t) {
+        var thumbUrl = URL.createObjectURL(t.blob);
+        var fail = function (p) { return { problem: p, thumbUrl: thumbUrl }; };
+        if (Math.min(W, H) < 720) return fail('too small for the big screen');
+        var st = stats(img);
+        if (st.mean < 30) return fail('too dark');
+        if (st.mean > 242 && st.std < 18) return fail('blank or washed out');
+        if (st.std < 10) return fail('looks blank');
+        if (sharpness(img) < 18) return fail('too blurry');
+        var hash = dhash(img);
+        if (seenHashes.some(function (h) { return dist(h, hash) <= 4; })) return fail('already shared');
+        var tryQ = function (q) {
+          return encode(img, 2048, q).then(function (f) { return f.blob.size > 1800000 && q > 0.5 ? tryQ(q - 0.12) : f; });
+        };
+        return tryQ(0.86).then(function (f) {
+          return { full: f.blob, w: f.w, h: f.h, thumb: t.blob, thumbUrl: thumbUrl, hash: hash };
+        });
+      });
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

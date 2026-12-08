@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akshat weds Prachi · Photo wall</title>
+<link rel="icon" href="/emblem.svg">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#1c0a0e; color:#fff; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor:none; }
+  .serif { font-family: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif; }
+  .layer { position:absolute; left:0; top:0; right:0; bottom:0; opacity:0; transition:opacity 1.4s ease; }
+  .layer.on { opacity:1; }
+  .bg { position:absolute; left:-6%; top:-6%; width:112%; height:112%; background-size:cover; background-position:center; filter:blur(38px) brightness(.45) saturate(1.2); }
+  .ph { position:absolute; left:0; top:0; width:100%; height:100%; background-size:contain; background-position:center; background-repeat:no-repeat; }
+  .layer.on .ph { -webkit-animation:kb 12s ease-out forwards; animation:kb 12s ease-out forwards; }
+  @-webkit-keyframes kb { from { -webkit-transform:scale(1); } to { -webkit-transform:scale(1.05); } }
+  @keyframes kb { from { transform:scale(1); } to { transform:scale(1.05); } }
+  .name { position:absolute; left:3vmin; bottom:3vmin; padding:1.2vmin 2.4vmin; border-radius:10vmin; background:rgba(28,10,14,.55); font-size:3.2vmin; font-weight:600; letter-spacing:.02em; }
+  .name:empty { display:none; }
+  .brand { position:absolute; left:3vmin; top:3vmin; display:flex; align-items:center; z-index:5; padding:.8vmin 2.6vmin .8vmin .8vmin; border-radius:10vmin; background:rgba(28,10,14,.5); }
+  .brand img { width:9vmin; height:9vmin; }
+  .brand div { margin-left:1.6vmin; font-size:4.4vmin; color:#f0d78f; text-shadow:0 2px 10px rgba(0,0,0,.6); }
+  .brand i { color:#fff; font-size:.8em; padding:0 .2em; }
+  .qr { position:absolute; right:3vmin; bottom:3vmin; z-index:5; background:#fffaf0; border-radius:2vmin; padding:1.4vmin 1.4vmin 1vmin; text-align:center; color:#6e1a26; box-shadow:0 1vmin 4vmin rgba(0,0,0,.45); border:.4vmin solid #c39a45; }
+  .qr img { width:17vmin; height:17vmin; display:block; image-rendering:pixelated; }
+  .qr div { font-size:2vmin; font-weight:700; margin-top:.6vmin; }
+  .idle { position:absolute; left:0; top:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; z-index:4;
+    background: radial-gradient(circle at 50% 40%, #7a2430, #2a0c12 70%); transition:opacity 1.4s; }
+  .idle.off { opacity:0; }
+  .idle img.em { width:26vmin; height:26vmin; }
+  .idle h1 { margin:2vmin 0 0; font-size:9vmin; font-weight:600; color:#f0d78f; }
+  .idle h1 i { color:#fff; font-weight:400; font-size:.7em; padding:0 .3em; }
+  .idle p { font-size:3.4vmin; margin:2vmin 0 0; color:#f4dcd3; letter-spacing:.15em; text-transform:uppercase; }
+  .idle .bigqr { margin-top:4vmin; background:#fffaf0; padding:2vmin; border-radius:2vmin; border:.5vmin solid #c39a45; }
+  .idle .bigqr img { width:30vmin; height:30vmin; display:block; image-rendering:pixelated; }
+  .err { position:absolute; left:0; right:0; top:40%; text-align:center; font-size:3vmin; z-index:9; }
+  .hide-qr .qr, .hide-names .name { display:none; }
+</style>
+</head>
+<body>
+<div id="A" class="layer"><div class="bg"></div><div class="ph"></div><div class="name"></div></div>
+<div id="B" class="layer"><div class="bg"></div><div class="ph"></div><div class="name"></div></div>
+<div class="brand"><img src="/emblem.svg" alt=""><div class="serif">Akshat<i>&amp;</i>Prachi</div></div>
+<div class="qr" id="qr"><img id="qrImg" alt=""><div>Scan to share your photos</div></div>
+<div class="idle" id="idle">
+  <img class="em" src="/emblem.svg" alt="">
+  <h1 class="serif">Akshat<i>weds</i>Prachi</h1>
+  <p>Share your photos · they appear here</p>
+  <div class="bigqr"><img id="qrBig" alt=""></div>
+</div>
+<div class="err" id="err"></div>
+
+<script src="/qrcode.js"></script>
+<script>
+// Written in plain older JavaScript so it also runs on the browsers built into LED screen players.
+(function () {
+  function q(k, d) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : d; }
+  var code = q('c', '') || q('code', '');
+  var interval = Math.max(3, Number(q('s', '8')) || 8) * 1000;
+  if (q('qr', '1') === '0') document.body.className += ' hide-qr';
+  if (q('names', '1') === '0') document.body.className += ' hide-names';
+  var $ = function (id) { return document.getElementById(id); };
+  if (!code) { $('err').textContent = 'Open this page from the admin page so the link includes the event code.'; return; }
+
+  var guestUrl = location.protocol + '//' + location.host + '/?c=' + encodeURIComponent(code);
+  try {
+    var qr = qrcode(0, 'M'); qr.addData(guestUrl); qr.make();
+    $('qrImg').src = $('qrBig').src = qr.createDataURL(8, 2);
+  } catch (e) {}
+
+  var photos = {};     // id -> [name, created]
+  var fresh = [];      // newly arrived ids, shown first
+  var deck = [];       // shuffled ids for the regular cycle
+  var since = 0, cur = 'A', current = null, timer = null, paused = false, started = false;
+
+  function xhr(url, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
+      cb(x.status === 200 ? j : null, x.status);
+    };
+    x.send();
+  }
+
+  function poll() {
+    xhr('/api/feed?code=' + encodeURIComponent(code) + '&since=' + since, function (r, status) {
+      if (status === 403) { $('err').textContent = 'This slideshow link is out of date. Open it again from the admin page.'; }
+      if (r) {
+        $('err').textContent = '';
+        var first = since === 0;
+        since = r.now - 15000;
+        for (var i = 0; i < r.photos.length; i++) {
+          var p = r.photos[i], id = p[0];
+          if (p[2]) {
+            if (!photos[id] && !first) fresh.push(id);
+            photos[id] = [p[1], p[3]];
+          } else if (photos[id]) {
+            delete photos[id];
+          }
+        }
+        if (!started) { started = true; next(); }
+      }
+      setTimeout(poll, 10000);
+    });
+  }
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function pick() {
+    while (fresh.length) { var f = fresh.shift(); if (photos[f]) return f; }
+    var ids = Object.keys(photos);
+    if (!ids.length) return null;
+    if (ids.length === 1) return ids[0];
+    for (var tries = 0; tries < 2; tries++) {
+      while (deck.length) { var d = deck.pop(); if (photos[d] && d !== current) return d; }
+      deck = shuffle(ids.slice());
+    }
+    return ids[0];
+  }
+
+  function next() {
+    clearTimeout(timer);
+    if (paused) return;
+    var id = pick();
+    if (!id) { $('idle').className = 'idle'; current = null; timer = setTimeout(next, 4000); return; }
+    var src = '/api/photo/' + id;
+    var img = new Image();
+    var settled = false;
+    img.onload = function () {
+      if (settled) return; settled = true;
+      var nextL = cur === 'A' ? 'B' : 'A', el = $(nextL);
+      el.children[0].style.backgroundImage = 'url(' + src + ')';
+      el.children[1].style.backgroundImage = 'url(' + src + ')';
+      el.children[2].textContent = photos[id] ? '📷 ' + photos[id][0] : '';
+      el.className = 'layer';      // restart the slow zoom
+      void el.offsetWidth;
+      el.className = 'layer on';
+      $(cur).className = 'layer';
+      $('idle').className = 'idle off';
+      cur = nextL; current = id;
+      timer = setTimeout(next, interval);
+    };
+    img.onerror = function () { if (settled) return; settled = true; delete photos[id]; timer = setTimeout(next, 500); };
+    setTimeout(function () { if (!settled) img.onerror(); }, 20000);
+    img.src = src;
+  }
+
+  // Keyboard / remote: space or Enter pauses, right arrow skips.
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k === 32 || k === 13) { paused = !paused; if (!paused) next(); }
+    if (k === 39) next();
+  });
+  document.addEventListener('click', function () {
+    var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (f && !document.fullscreenElement && !document.webkitFullscreenElement) f.call(d);
+  });
+  // Keep the screen awake where the browser allows it.
+  function wake() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {} }
+  wake(); document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+  // Reload every 6 hours to stay fresh on players that run for days.
+  setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+
+  poll();
+})();
+</script>
+</body>
+</html>

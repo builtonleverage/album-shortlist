@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Photo wall · Hosts</title>
+<link rel="icon" href="/emblem.svg">
+<style>
+  :root { --maroon:#6e1a26; --gold:#c39a45; --cream:#fbf5ea; --ink:#3a2a22; --muted:#8a7565; --line:rgba(195,154,69,.35); --ok:#2f7a4a; --bad:#a3342c; --warn:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink); font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .serif { font-family:"Cormorant Garamond", Georgia, serif; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 18px; background:var(--maroon); color:#f0d78f; position:sticky; top:0; z-index:10; }
+  header img { width:38px; height:38px; }
+  header h1 { margin:0; font-size:22px; font-weight:600; flex:1; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  .card { background:#fffdf8; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  h2 { margin:0 0 10px; font-size:17px; color:var(--maroon); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
+  .stat { background:#fffdf8; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .stat b { display:block; font-size:24px; color:var(--maroon); }
+  .stat span { color:var(--muted); font-size:13px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0; }
+  input, select { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid #cdb98f; background:#fff; color:var(--ink); }
+  input[type=number] { width:90px; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--maroon); background:var(--maroon); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--maroon); }
+  button.danger { background:var(--bad); border-color:var(--bad); }
+  button:disabled { opacity:.5; }
+  .link { word-break:break-all; font-family:ui-monospace, Menlo, monospace; font-size:13px; background:#f5ecdc; padding:6px 8px; border-radius:6px; }
+  .share { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:720px) { .share { grid-template-columns:1fr; } }
+  .qrbox img { width:150px; height:150px; image-rendering:pixelated; border:6px solid #fff; outline:1px solid var(--line); }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .tabs button { background:#fff; color:var(--maroon); }
+  .tabs button.on { background:var(--maroon); color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; }
+  .tile { position:relative; border-radius:10px; overflow:hidden; background:#eadfcb; aspect-ratio:1; cursor:pointer; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .cap { position:absolute; left:0; right:0; bottom:0; padding:14px 6px 4px; color:#fff; font-size:12px; background:linear-gradient(transparent, rgba(0,0,0,.75)); }
+  .tile .badge { position:absolute; top:5px; left:5px; font-size:11px; font-weight:700; padding:2px 7px; border-radius:9px; color:#fff; }
+  .b-ok { background:var(--ok); } .b-review, .b-checking { background:var(--warn); } .b-rejected, .b-hidden { background:var(--bad); }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); font-size:14px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .box { position:fixed; inset:0; background:rgba(20,8,10,.92); z-index:50; display:none; flex-direction:column; align-items:center; justify-content:center; padding:16px; }
+  .box.show { display:flex; }
+  .box img { max-width:100%; max-height:78vh; border-radius:8px; }
+  .box .info { color:#fff; margin:10px 0; text-align:center; }
+  .box .row { justify-content:center; }
+  #login { max-width:360px; margin:60px auto; }
+  .hidden { display:none !important; }
+  /* Printed table card with the QR code */
+  #print { display:none; }
+  @media print {
+    body > *:not(#print) { display:none !important; }
+    #print { display:block; }
+    @page { size:A5; margin:0; }
+  }
+  .pcard { width:148mm; height:210mm; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:#fbf5ea; color:#6e1a26;
+    border:3mm solid #c39a45; outline:1mm solid #6e1a26; outline-offset:-6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .pcard img.em { width:34mm; height:34mm; }
+  .pcard h1 { font-size:30pt; margin:3mm 0 0; font-weight:600; }
+  .pcard h1 i { color:#c39a45; font-weight:400; font-size:.75em; padding:0 2mm; }
+  .pcard p { margin:2mm 0; font-size:13pt; letter-spacing:.06em; }
+  .pcard .q { width:72mm; height:72mm; margin:6mm 0 4mm; image-rendering:pixelated; background:#fff; padding:3mm; border-radius:3mm; }
+  .pcard small { font-size:10pt; color:#8a7565; }
+</style>
+</head>
+<body>
+<header><img src="/emblem.svg" alt=""><h1 class="serif">Photo wall · Hosts</h1><button class="ghost hidden" id="logout">Sign out</button></header>
+
+<main>
+  <div id="login" class="card">
+    <h2>Hosts only</h2>
+    <p class="muted">Enter the admin password (the KEY secret on the Cloudflare Worker).</p>
+    <div class="row"><input id="pw" type="password" placeholder="Password" style="flex:1"><button id="go">Open</button></div>
+    <p id="loginErr" style="color:var(--bad)"></p>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="stats" id="stats"></div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Share</h2>
+      <div class="share">
+        <div>
+          <b>Guest link</b> <span class="muted">(what the QR code opens)</span>
+          <div class="row qrbox"><img id="qr" alt=""></div>
+          <div class="link" id="guestLink"></div>
+          <div class="row"><button id="print1">Print QR table card</button><button class="ghost" id="copyGuest">Copy link</button><button class="ghost" id="dlQr">Download QR image</button></div>
+        </div>
+        <div>
+          <b>Slideshow for the LED screens</b>
+          <p class="muted">Open this link in the screen's browser (or on a laptop / TV stick connected by HDMI) and tap once for full screen. New photos appear within about 10 seconds.</p>
+          <div class="link" id="showLink"></div>
+          <div class="row">
+            <label>Seconds per photo <input type="number" id="secs" value="8" min="3" max="60"></label>
+            <label><input type="checkbox" id="qrOn" checked> QR corner</label>
+            <label><input type="checkbox" id="namesOn" checked> Names</label>
+          </div>
+          <div class="row"><button id="openShow">Open slideshow</button><button class="ghost" id="copyShow">Copy link</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Settings</h2>
+      <div class="row"><label>Photos per guest <input type="number" id="limit" min="1" max="500"></label><button class="ghost" id="saveLimit">Save</button></div>
+      <div class="row"><label>Photo check
+        <select id="mod">
+          <option value="ai">Automatic: AI checks each photo</option>
+          <option value="manual">Hosts approve every photo here</option>
+          <option value="off">No check, show at once</option>
+        </select></label></div>
+      <div class="row"><label><input type="checkbox" id="open"> Uploads open</label></div>
+      <p class="muted" id="storeNote"></p>
+      <div class="row">
+        <button class="ghost" id="newCode">Make a new QR code</button>
+        <button class="danger" id="wipe">Delete all photos and guests</button>
+      </div>
+      <p class="muted">A new QR code stops the old one and the old slideshow link. Use it after testing, before printing cards. Delete all is for clearing test photos.</p>
+    </div>
+
+    <div class="card">
+      <h2>Photos</h2>
+      <div class="tabs" id="tabs"></div>
+      <div class="row"><button class="ghost" id="zip">Download on-screen photos (.zip)</button><span class="muted" id="zipNote"></span></div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Guests</h2>
+      <table><thead><tr><th>Name</th><th>Photos</th><th>Joined</th><th></th></tr></thead><tbody id="guests"></tbody></table>
+    </div>
+  </div>
+</main>
+
+<div class="box" id="box">
+  <img id="boxImg" alt="">
+  <div class="info" id="boxInfo"></div>
+  <div class="row">
+    <button id="bShow">Show on screens</button>
+    <button class="ghost" id="bHide">Hide</button>
+    <button class="danger" id="bDel">Delete</button>
+    <a id="bDl" download><button class="ghost">Download</button></a>
+    <button class="ghost" id="bClose">Close</button>
+  </div>
+</div>
+
+<div id="print"><div class="pcard">
+  <img class="em" src="/emblem.svg" alt="">
+  <h1 class="serif">Akshat<i>weds</i>Prachi</h1>
+  <p>CAPTURED A MOMENT? SHARE IT!</p>
+  <img class="q" id="pq" alt="">
+  <p><b>Scan with your phone camera</b></p>
+  <small>Enter your name and add your photos. They'll appear on the screens here.</small>
+</div></div>
+
+<script src="/qrcode.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let KEY = localStorage.getItem('wp_admin') || '';
+let S = null, tab = 'all', boxId = null;
+const LABEL = { ok:'On screens', review:'Waiting', checking:'Checking', rejected:'Not added', hidden:'Hidden' };
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Key': KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Failed'), { status: r.status });
+  return j;
+}
+
+async function load() {
+  try { S = await api('/api/admin/state'); }
+  catch (e) {
+    if (e.status === 401 || e.status === 500) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); $('loginErr').textContent = KEY ? e.message : ''; return; }
+    throw e;
+  }
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden');
+  render();
+}
+$('go').onclick = () => { KEY = $('pw').value.trim(); localStorage.setItem('wp_admin', KEY); load(); };
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+$('logout').onclick = () => { localStorage.removeItem('wp_admin'); location.reload(); };
+
+const guestUrl = () => location.origin + '/?c=' + S.config.code;
+const showUrl = () => {
+  const p = new URLSearchParams({ c: S.config.code, s: $('secs').value || 8 });
+  if (!$('qrOn').checked) p.set('qr', '0');
+  if (!$('namesOn').checked) p.set('names', '0');
+  return location.origin + '/show?' + p;
+};
+function qrData(text, cell) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(cell, 2); }
+
+function render() {
+  const c = S.config, ph = S.photos, count = s => ph.filter(p => p.status === s).length;
+  $('stats').innerHTML = [
+    [count('ok'), 'on the screens'], [count('review') + count('checking'), 'waiting'], [count('rejected'), 'not added'],
+    [count('hidden'), 'hidden'], [S.guests.length, 'guests'], [(S.bytes / 1048576).toFixed(0) + ' MB', S.r2 ? 'stored in R2' : 'stored in D1']
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+
+  $('guestLink').textContent = guestUrl();
+  $('qr').src = qrData(guestUrl(), 6);
+  $('pq').src = qrData(guestUrl(), 12);
+  $('showLink').textContent = showUrl();
+  $('limit').value = c.limit; $('mod').value = c.moderation; $('open').checked = c.open === '1';
+  $('storeNote').textContent = (S.r2 ? 'Photos are stored in R2.' : 'Photos are stored in D1 (about 1,000 photos fit on the free plan). Turn on R2 for more room, see README.')
+    + (S.ai ? '' : ' The AI check is not connected, so photos are shown without it.');
+
+  const tabs = [['all', 'All'], ['ok', 'On screens'], ['review', 'Waiting'], ['rejected', 'Not added'], ['hidden', 'Hidden']];
+  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${l} (${k === 'all' ? ph.length : k === 'review' ? count('review') + count('checking') : count(k)})</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+
+  const list = ph.filter(p => tab === 'all' || p.status === tab || (tab === 'review' && p.status === 'checking'));
+  $('grid').innerHTML = list.map(p => `<div class="tile" data-id="${p.id}"><img loading="lazy" src="/api/photo/${p.id}?t=1"><span class="badge b-${p.status}">${LABEL[p.status] || p.status}</span><div class="cap">${esc(p.name)}${p.reason ? ' · ' + esc(p.reason) : ''}</div></div>`).join('') || '<p class="muted">No photos here yet.</p>';
+  $('grid').querySelectorAll('.tile').forEach(t => t.onclick = () => openBox(t.dataset.id));
+
+  const per = {}; ph.forEach(p => { if (['ok', 'review', 'checking'].includes(p.status)) per[p.guest_id] = (per[p.guest_id] || 0) + 1; });
+  $('guests').innerHTML = S.guests.map(g => `<tr><td>${esc(g.name)}${g.blocked ? ' <span class="muted">(paused)</span>' : ''}</td>
+    <td>${per[g.id] || 0} / ${c.limit + g.bonus}</td><td class="muted">${new Date(g.created).toLocaleString()}</td>
+    <td><button class="ghost" data-more="${g.id}">+10 allowed</button> <button class="ghost" data-block="${g.id}" data-b="${g.blocked ? 0 : 1}">${g.blocked ? 'Allow' : 'Pause'}</button></td></tr>`).join('');
+  $('guests').querySelectorAll('[data-more]').forEach(b => b.onclick = async () => { const g = S.guests.find(x => x.id === b.dataset.more); await api('/api/admin/guest', { id: g.id, bonus: g.bonus + 10 }); load(); });
+  $('guests').querySelectorAll('[data-block]').forEach(b => b.onclick = async () => { await api('/api/admin/guest', { id: b.dataset.block, blocked: b.dataset.b === '1' }); load(); });
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function openBox(id) {
+  const p = S.photos.find(x => x.id === id); boxId = id;
+  $('boxImg').src = '/api/photo/' + id;
+  $('boxInfo').textContent = `${p.name} · ${LABEL[p.status] || p.status}${p.reason ? ' (' + p.reason + ')' : ''} · ${new Date(p.created).toLocaleString()}`;
+  $('bDl').href = '/api/photo/' + id; $('bDl').download = fileName(p, 0);
+  $('box').classList.add('show');
+}
+async function setStatus(status) {
+  if (status === 'deleted' && !confirm('Delete this photo for good?')) return;
+  await api('/api/admin/photo', { id: boxId, status }); $('box').classList.remove('show'); load();
+}
+$('bShow').onclick = () => setStatus('ok');
+$('bHide').onclick = () => setStatus('hidden');
+$('bDel').onclick = () => setStatus('deleted');
+$('bClose').onclick = () => $('box').classList.remove('show');
+
+$('saveLimit').onclick = async () => { await api('/api/admin/config', { limit: $('limit').value }); load(); };
+$('mod').onchange = async () => { await api('/api/admin/config', { moderation: $('mod').value }); load(); };
+$('open').onchange = async () => { await api('/api/admin/config', { open: $('open').checked }); load(); };
+$('newCode').onclick = async () => { if (confirm('Make a new QR code? The old QR code and slideshow link stop working.')) { await api('/api/admin/config', { newCode: true }); load(); } };
+$('wipe').onclick = async () => {
+  if (prompt('This deletes every photo and guest. Type DELETE to confirm.') !== 'DELETE') return;
+  await api('/api/admin/wipe', { confirm: 'DELETE' }); load();
+};
+['secs', 'qrOn', 'namesOn'].forEach(id => $(id).onchange = () => { $('showLink').textContent = showUrl(); });
+const copy = t => navigator.clipboard.writeText(t).then(() => alert('Copied'), () => prompt('Copy this link', t));
+$('copyGuest').onclick = () => copy(guestUrl());
+$('copyShow').onclick = () => copy(showUrl());
+$('openShow').onclick = () => window.open(showUrl(), '_blank');
+$('print1').onclick = () => window.print();
+$('dlQr').onclick = () => { const a = document.createElement('a'); a.href = qrData(guestUrl(), 16); a.download = 'akshat-prachi-photos-qr.gif'; a.click(); };
+
+// ---------- zip download (stored, no compression: JPEGs don't shrink) ----------
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const parts = [], central = []; let off = 0;
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true);
+    h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, name.length, true);
+    parts.push(h, name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true);
+    c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(c, name);
+    off += 30 + name.length + sz;
+  }
+  const csize = central.reduce((s, p) => s + p.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e], { type: 'application/zip' });
+}
+const fileName = (p, i) => `${String(i).padStart(4, '0')}_${p.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'guest'}_${p.id.slice(0, 6)}.jpg`;
+$('zip').onclick = async () => {
+  const list = S.photos.filter(p => p.status === 'ok').reverse();
+  const PART = 150;
+  for (let s = 0; s < list.length; s += PART) {
+    const chunk = list.slice(s, s + PART), files = [];
+    for (let i = 0; i < chunk.length; i++) {
+      $('zipNote').textContent = `Fetching ${s + i + 1} of ${list.length}…`;
+      const r = await fetch('/api/photo/' + chunk[i].id);
+      if (r.ok) files.push({ name: fileName(chunk[i], s + i + 1), data: new Uint8Array(await r.arrayBuffer()) });
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files));
+    a.download = `akshat-prachi-photos-${Math.floor(s / PART) + 1}.zip`; a.click();
+  }
+  $('zipNote').textContent = list.length ? 'Done.' : 'No photos on the screens yet.';
+};
+
+load();
+setInterval(() => { if (KEY && !$('box').classList.contains('show')) load(); }, 20000);
+</script>
+</body>
+</html>

@@ -1,16 +1,27 @@
 name = "album-shortlist"
 main = "worker/worker.js"
-compatibility_date = "2025-01-01"
-# Keep variables set in the Cloudflare dashboard when deploying from here.
+compatibility_date = "2025-06-01"
+# Keep variables and secrets set in the Cloudflare dashboard (KEY) when deploying from here.
 keep_vars = true
 
-# The same Worker serves the app (static files in this folder) and the API under /api/.
+# The same Worker serves the pages in public/ and the API under /api/.
 [assets]
-directory = "."
+directory = "public"
 binding = "ASSETS"
-run_worker_first = true
+run_worker_first = ["/api/*"]
 
+# Photos and their details. Photos are kept here until R2 is turned on (see README).
 [[d1_databases]]
 binding = "DB"
 database_name = "album-shortlist"
 database_id = "36f9fccd-dfc0-401a-9c40-6ec293c20aec"
+
+# Checks each photo with a vision model (event photo, nothing inappropriate).
+[ai]
+binding = "AI"
+
+# Once R2 is enabled in the Cloudflare dashboard and the bucket exists, remove the # from
+# the three lines below. New photos then go to R2; photos already in D1 keep working.
+# [[r2_buckets]]
+# binding = "PHOTOS"
+# bucket_name = "akshat-prachi-photos"
