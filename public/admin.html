@@ -74,7 +74,7 @@
 <main>
   <div id="login" class="card">
     <h2>Hosts only</h2>
-    <p class="muted">Enter the admin password (the KEY secret on the Cloudflare Worker).</p>
+    <p class="muted">Enter the hosts' password.</p>
     <div class="row"><input id="pw" type="password" placeholder="Password" style="flex:1"><button id="go">Open</button></div>
     <p id="loginErr" style="color:var(--bad)"></p>
   </div>
@@ -176,7 +176,7 @@ async function api(path, body) {
 async function load() {
   try { S = await api('/api/admin/state'); }
   catch (e) {
-    if (e.status === 401 || e.status === 500) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); $('loginErr').textContent = KEY ? e.message : ''; return; }
+    if (e.status === 401) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); $('loginErr').textContent = KEY ? e.message : ''; return; }
     throw e;
   }
   $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden');

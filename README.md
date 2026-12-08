@@ -33,7 +33,7 @@ No phone number or email is asked. A guest is remembered on their phone; the lim
 
 ## Setup
 
-1. **Admin password**: the Worker already has the secret `KEY` from the old app. That is the `/admin` password. Change it under Workers > album-shortlist > Settings > Variables and Secrets if you like.
+1. **Admin password**: kept in the D1 table `config` (row `admin`), not in this public repo. A `KEY` secret on the Worker, if set, also works.
 2. **Deploys**: pushes to `main` deploy through Cloudflare Builds (deploy command `npx wrangler deploy`).
 3. **More storage (recommended before the wedding)**: photos are kept in D1 until R2 is on. D1's free plan holds about 1,000 photos. To use R2 (10 GB free):
    - Cloudflare dashboard > R2 > enable it (asks for a card, free tier is not charged)

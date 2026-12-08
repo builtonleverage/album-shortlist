@@ -1,6 +1,6 @@
 // Akshat weds Prachi: guest photo wall.
 // A Cloudflare Worker in front of D1 (details, and photos until R2 is on), optional R2 (photos)
-// and Workers AI (photo check). Secret KEY is the admin password.
+// and Workers AI (photo check). Admin password: config row 'admin' in D1, or a KEY secret.
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS guests(id TEXT PRIMARY KEY, name TEXT NOT NULL, created INTEGER NOT NULL,
@@ -42,6 +42,7 @@ async function config(db) {
   const rows = (await db.prepare('SELECT key,value FROM config').all()).results;
   const c = { ...DEFAULTS };
   for (const r of rows) c[r.key] = r.value;
+  delete c.admin;  // the password never leaves the server
   if (!c.code) {
     c.code = newCode();
     await db.prepare('INSERT OR REPLACE INTO config(key,value) VALUES(?,?)').bind('code', c.code).run();
@@ -236,17 +237,23 @@ async function guestApi(req, env, ctx, p, url) {
   return fail('not found', 404);
 }
 
-function keyOk(req, env) {
-  const a = req.headers.get('X-Key') || '', b = String(env.KEY || '').trim();
+// Admin password: stored in D1 (config key 'admin', so it is not in this public repo),
+// or a KEY secret on the Worker if one is set.
+function same(a, b) {
   if (!b || a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
+async function keyOk(req, env) {
+  const a = (req.headers.get('X-Key') || '').trim();
+  if (!a) return false;
+  const row = await env.DB.prepare("SELECT value FROM config WHERE key='admin'").first();
+  return same(a, String(row && row.value || '').trim()) || same(a, String(env.KEY || '').trim());
+}
 
 async function adminApi(req, env, p) {
-  if (!env.KEY) return fail('The admin password (secret KEY) is not set on the Worker', 500);
-  if (!keyOk(req, env)) return fail('Wrong password', 401);
+  if (!(await keyOk(req, env))) return fail('Wrong password', 401);
   const db = env.DB, now = Date.now();
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
 
