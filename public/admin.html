@@ -114,6 +114,7 @@
           <option value="manual">Hosts approve every photo here</option>
           <option value="off">No check, show at once</option>
         </select></label></div>
+      <div class="row"><label>Only photos taken from <input type="date" id="from"></label><button class="ghost" id="saveFrom">Save</button><span class="muted">Photos with an earlier camera date are skipped. Leave empty to allow any date.</span></div>
       <div class="row"><label><input type="checkbox" id="open"> Uploads open</label></div>
       <p class="muted" id="storeNote"></p>
       <div class="row">
@@ -205,7 +206,7 @@ function render() {
   $('qr').src = qrData(guestUrl(), 6);
   $('pq').src = qrData(guestUrl(), 12);
   $('showLink').textContent = showUrl();
-  $('limit').value = c.limit; $('mod').value = c.moderation; $('open').checked = c.open === '1';
+  $('limit').value = c.limit; $('from').value = c.from || ''; $('mod').value = c.moderation; $('open').checked = c.open === '1';
   $('storeNote').textContent = (S.r2 ? 'Photos are stored in R2.' : 'Photos are stored in D1 (about 1,000 photos fit on the free plan). Turn on R2 for more room, see README.')
     + (S.ai ? '' : ' The AI check is not connected, so photos are shown without it.');
 
@@ -243,6 +244,7 @@ $('bDel').onclick = () => setStatus('deleted');
 $('bClose').onclick = () => $('box').classList.remove('show');
 
 $('saveLimit').onclick = async () => { await api('/api/admin/config', { limit: $('limit').value }); load(); };
+$('saveFrom').onclick = async () => { await api('/api/admin/config', { from: $('from').value }); load(); };
 $('mod').onchange = async () => { await api('/api/admin/config', { moderation: $('mod').value }); load(); };
 $('open').onchange = async () => { await api('/api/admin/config', { open: $('open').checked }); load(); };
 $('newCode').onclick = async () => { if (confirm('Make a new QR code? The old QR code and slideshow link stop working.')) { await api('/api/admin/config', { newCode: true }); load(); } };

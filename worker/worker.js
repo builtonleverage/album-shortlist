@@ -14,7 +14,7 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS config(key TEXT PRIMARY KEY, value TEXT)'
 ];
 
-const DEFAULTS = { limit: '30', moderation: 'ai', open: '1', code: '' };
+const DEFAULTS = { limit: '30', moderation: 'ai', open: '1', code: '', from: '' };
 // Photos that count towards a guest's limit and can appear on the screen once approved.
 const COUNTED = "('checking','ok','review')";
 const IP_PER_HOUR = 300; // venue Wi-Fi shares one address, so this only stops runaway scripts
@@ -137,7 +137,7 @@ async function guestApi(req, env, ctx, p, url) {
   const q = url.searchParams;
 
   if (p === '/api/info') {
-    return json({ open: c.open === '1', limit: c.limit, codeOk: q.get('code') === c.code });
+    return json({ open: c.open === '1', limit: c.limit, from: c.from, codeOk: q.get('code') === c.code });
   }
 
   // The slideshow: approved photos changed since a time (status included, so removals show).
@@ -267,6 +267,7 @@ async function adminApi(req, env, p) {
     if (['ai', 'manual', 'off'].includes(b.moderation)) next.moderation = b.moderation;
     if (b.open != null) next.open = b.open ? '1' : '0';
     if (b.newCode) next.code = newCode();
+    if (b.from != null) next.from = /^\d{4}-\d\d-\d\d$/.test(b.from) ? b.from : '';
     await db.batch(Object.entries(next).map(([k, v]) => db.prepare('INSERT OR REPLACE INTO config(key,value) VALUES(?,?)').bind(k, v)));
     return json({ ...c, ...next, limit: Number(next.limit || c.limit) });
   }

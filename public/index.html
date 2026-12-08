@@ -85,7 +85,7 @@
       <div id="upMsg" class="msg"></div>
       <ul class="tips">
         <li>Bright, in-focus moments look best on the big screens.</li>
-        <li>Dark, blank, blurry photos, screenshots and repeats are skipped.</li>
+        <li>Dark, washed-out, blank or blurry photos, screenshots and repeats are skipped.</li>
         <li>Tap ✕ on a photo to take it off the screens.</li>
       </ul>
     </div>
@@ -105,6 +105,7 @@
   var me = { name: localStorage.getItem('wp_name') || '', used: 0, limit: 30, photos: [], open: true };
   var local = {};   // id or temp id -> { url, state, pct, reason }
   var queue = [], active = 0, pollTimer = null;
+  var fromDate = 0;   // photos with a camera date before this are skipped (set by hosts)
   var seenHashes = JSON.parse(localStorage.getItem('wp_hashes') || '[]');
 
   function show(id) { ['noCode', 'nameStep', 'upStep'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
@@ -119,6 +120,7 @@
     api('/api/info?code=' + encodeURIComponent(code)).then(function (i) {
       if (!i.codeOk) { localStorage.removeItem('wp_code'); return show('noCode'); }
       me.limit = i.limit; me.open = i.open;
+      if (i.from) fromDate = new Date(i.from + 'T00:00:00').getTime();
       if (guest && me.name) { enter(); } else { $('name').value = me.name; show('nameStep'); }
     }).catch(function () { show('nameStep'); });
   }
@@ -242,7 +244,7 @@
     return new Promise(function (resolve, reject) {
       var fd = new FormData();
       fd.append('code', code); fd.append('guest', guest);
-      fd.append('meta', JSON.stringify({ w: p.w, h: p.h, hash: p.hash, taken: item.file.lastModified || null }));
+      fd.append('meta', JSON.stringify({ w: p.w, h: p.h, hash: p.hash, taken: p.taken || item.file.lastModified || null }));
       fd.append('full', p.full, 'photo.jpg'); fd.append('thumb', p.thumb, 'thumb.jpg');
       var x = new XMLHttpRequest();
       x.open('POST', '/api/upload');
@@ -278,23 +280,71 @@
     for (var i = 0, j = 0; i < d.length; i += 4, j++) g[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
     return g;
   }
-  function stats(img) {
-    var g = gray(img, 64, 64), sum = 0, sq = 0;
-    for (var i = 0; i < g.length; i++) { sum += g[i]; sq += g[i] * g[i]; }
-    var mean = sum / g.length;
-    return { mean: mean, std: Math.sqrt(Math.max(0, sq / g.length - mean * mean)) };
+  // Light and colour: a 128 px sample gives brightness spread, clipped areas and contrast.
+  function tone(img) {
+    var s = 128 / Math.max(img.naturalWidth, img.naturalHeight);
+    var w = Math.max(8, Math.round(img.naturalWidth * s)), h = Math.max(8, Math.round(img.naturalHeight * s));
+    var g = gray(img, w, h), n = g.length, hist = new Uint32Array(256), sum = 0, dark = 0, bright = 0;
+    for (var i = 0; i < n; i++) { var v = g[i] | 0; hist[v]++; sum += v; if (v < 35) dark++; if (v >= 250) bright++; }
+    var pct = function (p) { var t = n * p, c = 0; for (var k = 0; k < 256; k++) { c += hist[k]; if (c >= t) return k; } return 255; };
+    return { mean: sum / n, dark: dark / n, bright: bright / n, range: pct(0.98) - pct(0.02) };
   }
-  // Sharpness: variance of the Laplacian on a 512 px copy. Low = blurry or featureless.
+  // Sharpness: variance of the Laplacian in each cell of a 4x4 grid on a 512 px copy.
+  // The sharpest cell counts, so a sharp face with a soft background passes; camera shake fails everywhere.
   function sharpness(img) {
     var s = 512 / Math.max(img.naturalWidth, img.naturalHeight);
-    var w = Math.max(8, Math.round(img.naturalWidth * s)), h = Math.max(8, Math.round(img.naturalHeight * s));
-    var g = gray(img, w, h), sum = 0, sq = 0, n = 0;
-    for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
-      var i = y * w + x, l = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
-      sum += l; sq += l * l; n++;
+    var w = Math.max(16, Math.round(img.naturalWidth * s)), h = Math.max(16, Math.round(img.naturalHeight * s));
+    var g = gray(img, w, h), best = 0;
+    for (var ty = 0; ty < 4; ty++) for (var tx = 0; tx < 4; tx++) {
+      var x0 = Math.max(1, Math.floor(tx * w / 4)), x1 = Math.min(w - 1, Math.floor((tx + 1) * w / 4));
+      var y0 = Math.max(1, Math.floor(ty * h / 4)), y1 = Math.min(h - 1, Math.floor((ty + 1) * h / 4));
+      var sum = 0, sq = 0, n = 0;
+      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+        var i = y * w + x, l = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
+        sum += l; sq += l * l; n++;
+      }
+      if (n) { var m = sum / n; best = Math.max(best, sq / n - m * m); }
     }
-    var m = sum / n; return sq / n - m * m;
+    return best;
   }
+  // Minimal EXIF reader: camera make and the date the photo was taken (JPEG only).
+  function exif(file) {
+    return file.slice(0, 262144).arrayBuffer().then(function (buf) {
+      var v = new DataView(buf), out = {};
+      if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return out;
+      var o = 2;
+      while (o + 4 < v.byteLength) {
+        var mk = v.getUint16(o), len = v.getUint16(o + 2);
+        if (mk === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+          var t = o + 10, le = v.getUint16(t) === 0x4949;
+          var u16 = function (p) { return v.getUint16(t + p, le); }, u32 = function (p) { return v.getUint32(t + p, le); };
+          var str = function (p, c) { var r = ''; for (var k = 0; k < c - 1 && t + p + k < v.byteLength; k++) r += String.fromCharCode(v.getUint8(t + p + k)); return r; };
+          var ifd = function (p, cb) {
+            if (t + p + 2 > v.byteLength) return;
+            var cnt = u16(p);
+            for (var e = 0; e < cnt; e++) {
+              var q = p + 2 + e * 12; if (t + q + 12 > v.byteLength) return;
+              var tag = u16(q), c = u32(q + 4), val = c > 4 ? u32(q + 8) : q + 8;
+              cb(tag, c, val, q);
+            }
+          };
+          ifd(u32(4), function (tag, c, val, q) {
+            if (tag === 0x010F) out.make = str(val, c);
+            if (tag === 0x0132) out.date = out.date || str(val, c);
+            if (tag === 0x8769) ifd(u32(q + 8), function (tag2, c2, val2) { if (tag2 === 0x9003) out.date = str(val2, c2); });
+          });
+          var m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(out.date || '');
+          out.taken = m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : null;
+          return out;
+        }
+        if ((mk & 0xFF00) !== 0xFF00) break;
+        o += 2 + len;
+      }
+      return out;
+    }).catch(function () { return {}; });
+  }
+  // Common phone screen widths: a JPEG at exactly that width, tall, with no camera info is a screenshot.
+  var SCREEN_W = [640, 720, 750, 828, 1080, 1125, 1170, 1179, 1206, 1242, 1284, 1290, 1320, 1440];
   // Perceptual hash (dHash, 64 bits) so the same photo is not shared twice.
   function dhash(img) {
     // Shrink smoothly to 288x256, then average 32x32 blocks down to 9x8, so resized copies match.
@@ -322,24 +372,27 @@
       return Promise.resolve({ problem: 'looks like a screenshot or graphic', thumbUrl: URL.createObjectURL(file) });
     }
     if (file.type && !/^image\//.test(file.type)) return Promise.reject(new Error('not a photo'));
-    return loadImage(file).then(function (img) {
+    var ex = {};
+    return exif(file).then(function (e) { ex = e; return loadImage(file); }).then(function (img) {
       var W = img.naturalWidth, H = img.naturalHeight;
       return encode(img, 480, 0.78).then(function (t) {
         var thumbUrl = URL.createObjectURL(t.blob);
         var fail = function (p) { return { problem: p, thumbUrl: thumbUrl }; };
         if (Math.min(W, H) < 720) return fail('too small for the big screen');
-        var st = stats(img);
-        if (st.mean < 30) return fail('too dark');
-        if (st.mean > 242 && st.std < 18) return fail('blank or washed out');
-        if (st.std < 10) return fail('looks blank');
-        if (sharpness(img) < 18) return fail('too blurry');
+        var t0 = tone(img);
+        if (t0.mean < 30 || t0.dark > 0.8) return fail('too dark');
+        if (t0.bright > 0.4 || (t0.mean > 235 && t0.range < 60)) return fail('too bright or washed out');
+        if (t0.range < 40) return fail('looks flat or blank');
+        if (sharpness(img) < 40) return fail('too blurry');
+        if (!ex.make && SCREEN_W.indexOf(Math.min(W, H)) >= 0 && Math.max(W, H) / Math.min(W, H) > 1.75) return fail('looks like a screenshot');
+        if (fromDate && ex.taken && ex.taken < fromDate) return fail('taken before the wedding');
         var hash = dhash(img);
         if (seenHashes.some(function (h) { return dist(h, hash) <= 4; })) return fail('already shared');
         var tryQ = function (q) {
           return encode(img, 2048, q).then(function (f) { return f.blob.size > 1800000 && q > 0.5 ? tryQ(q - 0.12) : f; });
         };
         return tryQ(0.86).then(function (f) {
-          return { full: f.blob, w: f.w, h: f.h, thumb: t.blob, thumbUrl: thumbUrl, hash: hash };
+          return { full: f.blob, w: f.w, h: f.h, thumb: t.blob, thumbUrl: thumbUrl, hash: hash, taken: ex.taken };
         });
       });
     });

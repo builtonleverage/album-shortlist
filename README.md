@@ -12,9 +12,16 @@ Everything runs on the existing `album-shortlist` Cloudflare Worker (it deploys 
 
 ## How photos are checked
 
-On the guest's phone, before uploading:
-- skipped if too dark, blank or washed out, too blurry, smaller than 720 px, a screenshot or graphic (PNG/GIF/WebP), or a repeat of one they already shared
-- resized to 2048 px (good on any LED wall, about 0.3 to 1 MB each), which also strips location data from the photo
+On the guest's phone, before uploading (no AI needed):
+- **too dark**: average brightness very low, or 80% of the photo near black (pocket shots, lens covered)
+- **too bright or washed out**: 40% or more of the photo blown out to white
+- **flat or blank**: almost no difference between the darkest and brightest parts (grey frames, fog, a wall, a black or white screen)
+- **too blurry**: the photo is split into a 4x4 grid and the sharpest square must pass, so a sharp face with a soft background is fine but camera shake is not
+- **too small**: shorter side under 720 px
+- **screenshots**: PNG/GIF/WebP files, and JPEGs at an exact phone-screen width, tall, with no camera information
+- **taken before the wedding** (optional): if hosts set a start date in admin, photos whose camera date is earlier are skipped. Photos without a date (e.g. forwarded on WhatsApp) are allowed
+- **repeats**: the same photo again, even resized or brightened
+- Accepted photos are resized to 2048 px (good on any LED wall, about 0.3 to 1 MB each), which also strips location data
 
 On the server:
 - event code from the QR, guest known and not paused, uploads open, per-guest limit (default 30, changeable; +10 for one guest from the admin page)
